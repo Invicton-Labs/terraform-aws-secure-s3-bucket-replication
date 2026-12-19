@@ -77,15 +77,14 @@ variable "a_to_b_rules" {
 variable "b_to_a_rules" {
   description = "A list of rules for replicating objects from bucket B to bucket A, ordered by descending priority. If none are provided, it will default to replicating everything, including delete markers and replica modifications."
   type = list(object({
-    id                          = string
-    delete_marker_replication   = bool
-    existing_object_replication = bool
-    replica_modifications       = bool
-    prefix                      = string
-    tags                        = map(string)
-    replication_time            = number
-    event_threshold             = number
-    storage_class               = string
+    id                        = string
+    delete_marker_replication = bool
+    replica_modifications     = bool
+    prefix                    = string
+    tags                      = map(string)
+    replication_time          = number
+    event_threshold           = number
+    storage_class             = string
   }))
   default  = []
   nullable = false
@@ -108,15 +107,14 @@ variable "tags_iam_role_b_to_a" {
 locals {
   default_rules = [
     {
-      id                          = "everything"
-      delete_marker_replication   = true
-      existing_object_replication = false
-      replica_modifications       = true
-      prefix                      = null
-      tags                        = null
-      replication_time            = null
-      event_threshold             = null
-      storage_class               = null
+      id                        = "everything"
+      delete_marker_replication = true
+      replica_modifications     = true
+      prefix                    = null
+      tags                      = null
+      replication_time          = null
+      event_threshold           = null
+      storage_class             = null
     }
   ]
   a_to_b_rules = length(var.a_to_b_rules) > 0 ? var.a_to_b_rules : local.default_rules
