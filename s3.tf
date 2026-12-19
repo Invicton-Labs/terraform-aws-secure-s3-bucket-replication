@@ -1,8 +1,30 @@
+module "assert_bucket_a_no_aws_managed_kms" {
+  source  = "Invicton-Labs/assertion/null"
+  version = "~>0.3.0"
+  condition = (
+    var.bucket_a_module.encryption_algorithm == "AES256" ||
+    var.bucket_a_module.kms_key_arn != null
+  )
+  error_message = "If bucket A uses SSE-KMS, it must use a customer-managed key (not AWS-managed)."
+}
+
+module "assert_bucket_b_no_aws_managed_kms" {
+  source  = "Invicton-Labs/assertion/null"
+  version = "~>0.3.0"
+  condition = (
+    var.bucket_b_module.encryption_algorithm == "AES256" ||
+    var.bucket_b_module.kms_key_arn != null
+  )
+  error_message = "If bucket B uses SSE-KMS, it must use a customer-managed key (not AWS-managed)."
+}
+
 resource "aws_s3_bucket_replication_configuration" "a_to_b" {
   count    = var.replicate_a_to_b ? 1 : 0
   provider = aws.a
   depends_on = [
     module.assert_same_account,
+    module.assert_bucket_a_no_aws_managed_kms,
+    module.assert_bucket_b_no_aws_managed_kms,
     aws_iam_role_policy.a_outbound,
     aws_iam_role_policy.b_inbound,
     var.bucket_a_module,
@@ -37,7 +59,8 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
             }
           }
           dynamic "sse_kms_encrypted_objects" {
-            for_each = var.bucket_a_module.encryption_algorithm != "AES256" ? [1] : []
+            // We can only replicate KMS-encrypted objects if the destination bucket has a KMS key specified
+            for_each = var.bucket_b_module.kms_key_arn != null ? [1] : []
             content {
               status = "Enabled"
             }
@@ -120,6 +143,8 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
   provider = aws.b
   depends_on = [
     module.assert_same_account,
+    module.assert_bucket_a_no_aws_managed_kms,
+    module.assert_bucket_b_no_aws_managed_kms,
     aws_iam_role_policy.b_outbound,
     aws_iam_role_policy.a_inbound,
     var.bucket_a_module,
@@ -154,7 +179,8 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
             }
           }
           dynamic "sse_kms_encrypted_objects" {
-            for_each = var.bucket_b_module.encryption_algorithm != "AES256" ? [1] : []
+            // We can only replicate KMS-encrypted objects if the destination bucket has a KMS key specified
+            for_each = var.bucket_a_module.kms_key_arn != null ? [1] : []
             content {
               status = "Enabled"
             }
