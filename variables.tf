@@ -13,8 +13,13 @@ variable "bucket_a_module" {
     inbound_replication_policy_json  = string
     complete                         = bool
     versioned                        = bool
+    encryption_algorithm             = string
   })
   nullable = false
+  validation {
+    condition     = var.bucket_a_module.versioned
+    error_message = "Bucket A must be versioned for replication to work."
+  }
 }
 
 variable "bucket_b_module" {
@@ -32,8 +37,13 @@ variable "bucket_b_module" {
     inbound_replication_policy_json  = string
     complete                         = bool
     versioned                        = bool
+    encryption_algorithm             = string
   })
   nullable = false
+  validation {
+    condition     = var.bucket_b_module.versioned
+    error_message = "Bucket B must be versioned for replication to work."
+  }
 }
 
 variable "replicate_a_to_b" {
@@ -89,7 +99,7 @@ variable "tags_iam_role_a_to_b" {
 }
 
 variable "tags_iam_role_b_to_a" {
-  description = "A map of tags to apply to the IAM role used for A-to-B replication."
+  description = "A map of tags to apply to the IAM role used for B-to-A replication."
   type        = map(string)
   nullable    = true
   default     = null
