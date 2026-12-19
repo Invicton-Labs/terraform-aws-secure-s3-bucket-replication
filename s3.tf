@@ -36,8 +36,11 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
               status = "Enabled"
             }
           }
-          sse_kms_encrypted_objects {
-            status = "Enabled"
+          dynamic "sse_kms_encrypted_objects" {
+            for_each = var.bucket_a_module.encryption_algorithm != "AES256" ? [1] : []
+            content {
+              status = "Enabled"
+            }
           }
         }
       }
@@ -150,8 +153,11 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
               status = "Enabled"
             }
           }
-          sse_kms_encrypted_objects {
-            status = "Enabled"
+          dynamic "sse_kms_encrypted_objects" {
+            for_each = var.bucket_b_module.encryption_algorithm != "AES256" ? [1] : []
+            content {
+              status = "Enabled"
+            }
           }
         }
       }
