@@ -12,6 +12,7 @@ variable "bucket_a_module" {
     outbound_replication_policy_json = string
     inbound_replication_policy_json  = string
     complete                         = bool
+    versioned                        = bool
   })
   nullable = false
 }
@@ -30,6 +31,7 @@ variable "bucket_b_module" {
     outbound_replication_policy_json = string
     inbound_replication_policy_json  = string
     complete                         = bool
+    versioned                        = bool
   })
   nullable = false
 }
@@ -49,15 +51,14 @@ variable "replicate_b_to_a" {
 variable "a_to_b_rules" {
   description = "A list of rules for replicating objects from bucket A to bucket B, ordered by descending priority. If none are provided, it will default to replicating everything, including delete markers and replica modifications."
   type = list(object({
-    id                          = string
-    delete_marker_replication   = bool
-    existing_object_replication = bool
-    replica_modifications       = bool
-    prefix                      = string
-    tags                        = map(string)
-    replication_time            = number
-    event_threshold             = number
-    storage_class               = string
+    id                        = string
+    delete_marker_replication = bool
+    replica_modifications     = bool
+    prefix                    = string
+    tags                      = map(string)
+    replication_time          = number
+    event_threshold           = number
+    storage_class             = string
   }))
   default  = []
   nullable = false
