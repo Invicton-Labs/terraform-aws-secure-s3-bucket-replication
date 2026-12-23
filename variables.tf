@@ -14,6 +14,7 @@ variable "bucket_a_module" {
     complete                         = bool
     versioned                        = bool
     encryption_algorithm             = string
+    uses_aws_managed_kms             = bool
   })
   nullable = false
   validation {
@@ -38,6 +39,7 @@ variable "bucket_b_module" {
     complete                         = bool
     versioned                        = bool
     encryption_algorithm             = string
+    uses_aws_managed_kms             = bool
   })
   nullable = false
   validation {
