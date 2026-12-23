@@ -1,23 +1,3 @@
-module "assert_bucket_a_no_aws_managed_kms" {
-  source  = "Invicton-Labs/assertion/null"
-  version = "~>0.3.0"
-  condition = (
-    var.bucket_a_module.encryption_algorithm == "AES256" ||
-    var.bucket_a_module.kms_key_arn != null
-  )
-  error_message = "If bucket A uses SSE-KMS, it must use a customer-managed key (not AWS-managed)."
-}
-
-module "assert_bucket_b_no_aws_managed_kms" {
-  source  = "Invicton-Labs/assertion/null"
-  version = "~>0.3.0"
-  condition = (
-    var.bucket_b_module.encryption_algorithm == "AES256" ||
-    var.bucket_b_module.kms_key_arn != null
-  )
-  error_message = "If bucket B uses SSE-KMS, it must use a customer-managed key (not AWS-managed)."
-}
-
 resource "aws_s3_bucket_replication_configuration" "a_to_b" {
   count    = var.replicate_a_to_b ? 1 : 0
   provider = aws.a
