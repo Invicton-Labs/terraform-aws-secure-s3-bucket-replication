@@ -35,12 +35,12 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
   bucket = var.bucket_a_module.bucket.id
 
   dynamic "rule" {
-    for_each = local.a_to_b_rules
+    for_each = var.a_to_b_rules
     content {
       id = rule.value.id
       // Rules are listed by descending priority, so the first rule should have the highest
       // priority number.
-      priority = length(local.a_to_b_rules) - tonumber(rule.key)
+      priority = length(var.a_to_b_rules) - tonumber(rule.key)
 
       // If you don't want it to be enabled, don't include it in the list of rules
       status = "Enabled"
@@ -155,12 +155,12 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
   bucket = var.bucket_b_module.bucket.id
 
   dynamic "rule" {
-    for_each = local.b_to_a_rules
+    for_each = var.b_to_a_rules
     content {
       id = rule.value.id
       // Rules are listed by descending priority, so the first rule should have the highest
       // priority number.
-      priority = length(local.b_to_a_rules) - tonumber(rule.key)
+      priority = length(var.b_to_a_rules) - tonumber(rule.key)
 
       // If you don't want it to be enabled, don't include it in the list of rules
       status = "Enabled"

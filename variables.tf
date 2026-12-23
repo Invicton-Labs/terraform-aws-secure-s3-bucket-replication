@@ -70,7 +70,18 @@ variable "a_to_b_rules" {
     event_threshold           = number
     storage_class             = string
   }))
-  default  = []
+  default = [
+    {
+      id                        = "everything"
+      delete_marker_replication = true
+      replica_modifications     = true
+      prefix                    = null
+      tags                      = null
+      replication_time          = null
+      event_threshold           = null
+      storage_class             = null
+    }
+  ]
   nullable = false
 }
 
@@ -86,7 +97,18 @@ variable "b_to_a_rules" {
     event_threshold           = number
     storage_class             = string
   }))
-  default  = []
+  default = [
+    {
+      id                        = "everything"
+      delete_marker_replication = true
+      replica_modifications     = true
+      prefix                    = null
+      tags                      = null
+      replication_time          = null
+      event_threshold           = null
+      storage_class             = null
+    }
+  ]
   nullable = false
 }
 
@@ -102,21 +124,4 @@ variable "tags_iam_role_b_to_a" {
   type        = map(string)
   nullable    = true
   default     = null
-}
-
-locals {
-  default_rules = [
-    {
-      id                        = "everything"
-      delete_marker_replication = true
-      replica_modifications     = true
-      prefix                    = null
-      tags                      = null
-      replication_time          = null
-      event_threshold           = null
-      storage_class             = null
-    }
-  ]
-  a_to_b_rules = length(var.a_to_b_rules) > 0 ? var.a_to_b_rules : local.default_rules
-  b_to_a_rules = length(var.b_to_a_rules) > 0 ? var.b_to_a_rules : local.default_rules
 }
