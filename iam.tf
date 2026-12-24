@@ -40,7 +40,7 @@ resource "aws_iam_role_policy" "b_inbound" {
 }
 
 resource "aws_iam_role" "b_to_a" {
-  count = var.replicate_a_to_b ? 1 : 0
+  count = var.replicate_b_to_a ? 1 : 0
   depends_on = [
     module.assert_same_account
   ]

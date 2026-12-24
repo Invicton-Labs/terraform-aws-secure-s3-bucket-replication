@@ -3,7 +3,7 @@ variable "bucket_a_module" {
   type = object({
     name       = string
     region     = string
-    account_id = number
+    account_id = string
     bucket = object({
       id  = string
       arn = string
@@ -12,8 +12,15 @@ variable "bucket_a_module" {
     outbound_replication_policy_json = string
     inbound_replication_policy_json  = string
     complete                         = bool
+    versioned                        = bool
+    encryption_algorithm             = string
+    uses_aws_managed_kms             = bool
   })
   nullable = false
+  validation {
+    condition     = var.bucket_a_module.versioned
+    error_message = "Bucket A must be versioned for replication to work."
+  }
 }
 
 variable "bucket_b_module" {
@@ -21,7 +28,7 @@ variable "bucket_b_module" {
   type = object({
     name       = string
     region     = string
-    account_id = number
+    account_id = string
     bucket = object({
       id  = string
       arn = string
@@ -30,8 +37,15 @@ variable "bucket_b_module" {
     outbound_replication_policy_json = string
     inbound_replication_policy_json  = string
     complete                         = bool
+    versioned                        = bool
+    encryption_algorithm             = string
+    uses_aws_managed_kms             = bool
   })
   nullable = false
+  validation {
+    condition     = var.bucket_b_module.versioned
+    error_message = "Bucket B must be versioned for replication to work."
+  }
 }
 
 variable "replicate_a_to_b" {
@@ -49,34 +63,54 @@ variable "replicate_b_to_a" {
 variable "a_to_b_rules" {
   description = "A list of rules for replicating objects from bucket A to bucket B, ordered by descending priority. If none are provided, it will default to replicating everything, including delete markers and replica modifications."
   type = list(object({
-    id                          = string
-    delete_marker_replication   = bool
-    existing_object_replication = bool
-    replica_modifications       = bool
-    prefix                      = string
-    tags                        = map(string)
-    replication_time            = number
-    event_threshold             = number
-    storage_class               = string
+    id                        = string
+    delete_marker_replication = bool
+    replica_modifications     = bool
+    prefix                    = string
+    tags                      = map(string)
+    replication_time          = number
+    event_threshold           = number
+    storage_class             = string
   }))
-  default  = []
+  default = [
+    {
+      id                        = "Terraform_Invicton-Labs/aws-secure-s3-bucket-replication/aws_default"
+      delete_marker_replication = true
+      replica_modifications     = true
+      prefix                    = null
+      tags                      = null
+      replication_time          = null
+      event_threshold           = null
+      storage_class             = null
+    }
+  ]
   nullable = false
 }
 
 variable "b_to_a_rules" {
   description = "A list of rules for replicating objects from bucket B to bucket A, ordered by descending priority. If none are provided, it will default to replicating everything, including delete markers and replica modifications."
   type = list(object({
-    id                          = string
-    delete_marker_replication   = bool
-    existing_object_replication = bool
-    replica_modifications       = bool
-    prefix                      = string
-    tags                        = map(string)
-    replication_time            = number
-    event_threshold             = number
-    storage_class               = string
+    id                        = string
+    delete_marker_replication = bool
+    replica_modifications     = bool
+    prefix                    = string
+    tags                      = map(string)
+    replication_time          = number
+    event_threshold           = number
+    storage_class             = string
   }))
-  default  = []
+  default = [
+    {
+      id                        = "everything"
+      delete_marker_replication = true
+      replica_modifications     = true
+      prefix                    = null
+      tags                      = null
+      replication_time          = null
+      event_threshold           = null
+      storage_class             = null
+    }
+  ]
   nullable = false
 }
 
@@ -88,26 +122,8 @@ variable "tags_iam_role_a_to_b" {
 }
 
 variable "tags_iam_role_b_to_a" {
-  description = "A map of tags to apply to the IAM role used for A-to-B replication."
+  description = "A map of tags to apply to the IAM role used for B-to-A replication."
   type        = map(string)
   nullable    = true
   default     = null
-}
-
-locals {
-  default_rules = [
-    {
-      id                          = "everything"
-      delete_marker_replication   = true
-      existing_object_replication = false
-      replica_modifications       = true
-      prefix                      = null
-      tags                        = null
-      replication_time            = null
-      event_threshold             = null
-      storage_class               = null
-    }
-  ]
-  a_to_b_rules = length(var.a_to_b_rules) > 0 ? var.a_to_b_rules : local.default_rules
-  b_to_a_rules = length(var.b_to_a_rules) > 0 ? var.b_to_a_rules : local.default_rules
 }

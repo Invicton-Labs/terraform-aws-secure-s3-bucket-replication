@@ -5,18 +5,20 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
     module.assert_same_account,
     aws_iam_role_policy.a_outbound,
     aws_iam_role_policy.b_inbound,
+    var.bucket_a_module,
+    var.bucket_b_module,
   ]
   region = var.bucket_a_module.region
   role   = aws_iam_role.a_to_b[0].arn
   bucket = var.bucket_a_module.bucket.id
 
   dynamic "rule" {
-    for_each = local.a_to_b_rules
+    for_each = var.a_to_b_rules
     content {
       id = rule.value.id
       // Rules are listed by descending priority, so the first rule should have the highest
       // priority number.
-      priority = length(local.a_to_b_rules) - tonumber(rule.key)
+      priority = length(var.a_to_b_rules) - tonumber(rule.key)
 
       // If you don't want it to be enabled, don't include it in the list of rules
       status = "Enabled"
@@ -25,15 +27,8 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
         status = rule.value.delete_marker_replication == false ? "Disabled" : "Enabled"
       }
 
-      dynamic "existing_object_replication" {
-        for_each = rule.value.existing_object_replication == true ? [1] : []
-        content {
-          status = "Enabled"
-        }
-      }
-
       dynamic "source_selection_criteria" {
-        for_each = rule.value.replica_modifications == true || var.bucket_b_module.kms_key_arn != null ? [1] : []
+        for_each = rule.value.replica_modifications == true || var.bucket_a_module.kms_key_arn != null ? [1] : []
         content {
           dynamic "replica_modifications" {
             for_each = rule.value.replica_modifications == true ? [1] : []
@@ -42,6 +37,7 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
             }
           }
           dynamic "sse_kms_encrypted_objects" {
+            // We can only replicate KMS-encrypted objects if the destination bucket has a KMS key specified
             for_each = var.bucket_b_module.kms_key_arn != null ? [1] : []
             content {
               status = "Enabled"
@@ -101,6 +97,23 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
       }
     }
   }
+
+  lifecycle {
+    precondition {
+      condition = (
+        var.bucket_a_module.kms_key_arn == null ||
+        var.bucket_b_module.kms_key_arn != null
+      )
+      error_message = "A-to-B replication requires a destination KMS key when bucket A uses SSE-KMS with a customer-managed key."
+    }
+    precondition {
+      condition = (
+        var.bucket_a_module.encryption_algorithm ==
+        var.bucket_b_module.encryption_algorithm
+      )
+      error_message = "Replication requires both buckets to use the same encryption algorithm."
+    }
+  }
 }
 
 resource "aws_s3_bucket_replication_configuration" "b_to_a" {
@@ -110,18 +123,20 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
     module.assert_same_account,
     aws_iam_role_policy.b_outbound,
     aws_iam_role_policy.a_inbound,
+    var.bucket_a_module,
+    var.bucket_b_module,
   ]
   region = var.bucket_b_module.region
   role   = aws_iam_role.b_to_a[0].arn
   bucket = var.bucket_b_module.bucket.id
 
   dynamic "rule" {
-    for_each = local.b_to_a_rules
+    for_each = var.b_to_a_rules
     content {
       id = rule.value.id
       // Rules are listed by descending priority, so the first rule should have the highest
       // priority number.
-      priority = length(local.b_to_a_rules) - tonumber(rule.key)
+      priority = length(var.b_to_a_rules) - tonumber(rule.key)
 
       // If you don't want it to be enabled, don't include it in the list of rules
       status = "Enabled"
@@ -130,15 +145,8 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
         status = rule.value.delete_marker_replication == false ? "Disabled" : "Enabled"
       }
 
-      dynamic "existing_object_replication" {
-        for_each = rule.value.existing_object_replication == true ? [1] : []
-        content {
-          status = "Enabled"
-        }
-      }
-
       dynamic "source_selection_criteria" {
-        for_each = rule.value.replica_modifications == true || var.bucket_a_module.kms_key_arn != null ? [1] : []
+        for_each = rule.value.replica_modifications == true || var.bucket_b_module.kms_key_arn != null ? [1] : []
         content {
           dynamic "replica_modifications" {
             for_each = rule.value.replica_modifications == true ? [1] : []
@@ -147,7 +155,8 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
             }
           }
           dynamic "sse_kms_encrypted_objects" {
-            for_each = var.bucket_b_module.kms_key_arn != null ? [1] : []
+            // We can only replicate KMS-encrypted objects if the destination bucket has a KMS key specified
+            for_each = var.bucket_a_module.kms_key_arn != null ? [1] : []
             content {
               status = "Enabled"
             }
@@ -204,6 +213,23 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
           }
         }
       }
+    }
+  }
+
+  lifecycle {
+    precondition {
+      condition = (
+        var.bucket_b_module.kms_key_arn == null ||
+        var.bucket_a_module.kms_key_arn != null
+      )
+      error_message = "A-to-B replication requires a destination KMS key when bucket A uses SSE-KMS with a customer-managed key."
+    }
+    precondition {
+      condition = (
+        var.bucket_a_module.encryption_algorithm ==
+        var.bucket_b_module.encryption_algorithm
+      )
+      error_message = "Replication requires both buckets to use the same encryption algorithm."
     }
   }
 }
