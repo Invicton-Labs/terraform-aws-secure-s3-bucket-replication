@@ -3,7 +3,7 @@ variable "bucket_a_module" {
   type = object({
     name       = string
     region     = string
-    account_id = number
+    account_id = string
     bucket = object({
       id  = string
       arn = string
@@ -28,7 +28,7 @@ variable "bucket_b_module" {
   type = object({
     name       = string
     region     = string
-    account_id = number
+    account_id = string
     bucket = object({
       id  = string
       arn = string
@@ -74,7 +74,7 @@ variable "a_to_b_rules" {
   }))
   default = [
     {
-      id                        = "everything"
+      id                        = "Terraform_Invicton-Labs/aws-secure-s3-bucket-replication/aws_default"
       delete_marker_replication = true
       replica_modifications     = true
       prefix                    = null
