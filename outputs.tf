@@ -50,8 +50,6 @@ output "b_to_a_role" {
 output "complete" {
   depends_on = [
     module.assert_same_account,
-    module.assert_bucket_a_no_aws_managed_kms,
-    module.assert_bucket_b_no_aws_managed_kms,
     aws_s3_bucket_replication_configuration.a_to_b,
     aws_s3_bucket_replication_configuration.b_to_a,
   ]

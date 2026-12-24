@@ -3,8 +3,6 @@ resource "aws_s3_bucket_replication_configuration" "a_to_b" {
   provider = aws.a
   depends_on = [
     module.assert_same_account,
-    module.assert_bucket_a_no_aws_managed_kms,
-    module.assert_bucket_b_no_aws_managed_kms,
     aws_iam_role_policy.a_outbound,
     aws_iam_role_policy.b_inbound,
     var.bucket_a_module,
@@ -123,8 +121,6 @@ resource "aws_s3_bucket_replication_configuration" "b_to_a" {
   provider = aws.b
   depends_on = [
     module.assert_same_account,
-    module.assert_bucket_a_no_aws_managed_kms,
-    module.assert_bucket_b_no_aws_managed_kms,
     aws_iam_role_policy.b_outbound,
     aws_iam_role_policy.a_inbound,
     var.bucket_a_module,
